@@ -314,6 +314,69 @@
       padding: 24px 18px 40px;
       text-align: center;
     }
+    .stats {
+      margin: 8px 0 28px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
+    .stats h2 {
+      margin: 0 0 14px 0;
+      font-size: 20px;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-card {
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 6px;
+    }
+    .stat-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+    }
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .stat-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .stats-year-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .stat-year {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .stat-year-label {
+      font-weight: 600;
+    }
+    .stat-year-value {
+      color: var(--muted);
+      font-size: 13px;
+    }
   </style>
   <!-- Fuse.js for fuzzy search -->
   <script src="https://cdn.jsdelivr.net/npm/fuse.js@7.0.0/dist/fuse.min.js"></script>
@@ -328,6 +391,17 @@
     </div>
   </header>
   <main>
+    <section class="stats" id="stats">
+      <h2>Collection stats</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Checked</div>
+          <div class="stat-value" id="checkedTotal">0</div>
+          <div class="stat-sub" id="checkedTotalDetail">of 0 total</div>
+        </div>
+      </div>
+      <div class="stats-year-list" id="statsByYear"></div>
+    </section>
     <section class="year-section" id="y2019">
               <h2>2019</h2>
               <div class="grid">
@@ -12026,6 +12100,51 @@
     }
   }
 
+  function updateStats() {
+    const cards = document.querySelectorAll('.card');
+    let total = 0;
+    let checked = 0;
+    const yearTotals = {};
+    const yearChecked = {};
+
+    cards.forEach(card => {
+      const year = card.getAttribute('data-year') || 'Unknown';
+      total += 1;
+      yearTotals[year] = (yearTotals[year] || 0) + 1;
+
+      const checkbox = card.querySelector('.item-checkbox');
+      if (checkbox && checkbox.checked) {
+        checked += 1;
+        yearChecked[year] = (yearChecked[year] || 0) + 1;
+      }
+    });
+
+    const totalEl = document.getElementById('checkedTotal');
+    const totalDetailEl = document.getElementById('checkedTotalDetail');
+    if (totalEl) {
+      totalEl.textContent = checked.toString();
+    }
+    if (totalDetailEl) {
+      totalDetailEl.textContent = `of ${total} total`;
+    }
+
+    const statsByYear = document.getElementById('statsByYear');
+    if (statsByYear) {
+      const years = Object.keys(yearTotals)
+        .filter(year => year !== 'Unknown')
+        .sort((a, b) => Number(a) - Number(b));
+      statsByYear.innerHTML = years.map(year => {
+        const checkedCount = yearChecked[year] || 0;
+        return `
+          <div class="stat-year">
+            <div class="stat-year-label">${year}</div>
+            <div class="stat-year-value">${checkedCount} / ${yearTotals[year]}</div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
   // Save checkbox state to server (for cross-device sync) and localStorage
   async function saveCheckboxState(checkbox) {
     const itemId = checkbox.getAttribute('data-item-id');
@@ -12034,6 +12153,7 @@
     // Save to localStorage immediately (for offline support)
     localStorage.setItem('item_' + itemId, checked);
     updateCardState(checkbox);
+    updateStats();
 
     // Save to server for cross-device sync (non-blocking)
     try {
@@ -12287,7 +12407,9 @@
 
   // Initialize on page load
   document.addEventListener('DOMContentLoaded', () => {
-    loadCheckboxStates();
+    loadCheckboxStates().then(() => {
+      updateStats();
+    });
     initializeFuzzySearch();
 
     // Add event listeners to all checkboxes
