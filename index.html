@@ -12026,7 +12026,7 @@
 
     // First, try to load from server (Flask API) for cross-device sync
     try {
-      const response = await fetch('http://monsterjam.jay:80/api/state', { cache: 'no-store' });
+      const response = await fetch(`${window.location.origin}/api/state`, { cache: 'no-store' });
       if (response.ok) {
         const serverStates = await response.json();
         if (serverStates && Object.keys(serverStates).length > 0) {
@@ -12087,7 +12087,7 @@
     // Try to get latest from server first
     let states = {};
     try {
-      const response = await fetch('http://monsterjam.jay:80/api/state', { cache: 'no-store' });
+      const response = await fetch(`${window.location.origin}/api/state`, { cache: 'no-store' });
       if (response.ok) {
         states = await response.json();
       } else {
@@ -12182,7 +12182,7 @@
       allStates[itemId] = checked;
 
       // Save to server via Flask endpoint (bulk)
-      const response = await fetch('http://monsterjam.jay:80/api/state/bulk', {
+      const response = await fetch(`${window.location.origin}/api/state/bulk`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
